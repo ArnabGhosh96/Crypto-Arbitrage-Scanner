@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>Options Cross Scanner</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow"><span class="pulse"></span> Live public market data</div>
+          <h1>Options <span>Cross Scanner</span></h1>
+          <p>Delta Exchange India × Bybit · read-only market intelligence</p>
+        </div>
+        <div class="top-actions">
+          <span id="updated" class="timestamp">Connecting…</span>
+          <button id="pauseButton" class="button secondary" type="button">Pause</button>
+          <button id="refreshButton" class="button primary" type="button">Refresh</button>
+        </div>
+      </header>
+
+      <section class="notice" aria-label="Matching rules">
+        <strong>Matching:</strong> asset + UTC expiry date + strike + call/put.
+        <span>Exact expiry times remain visible for review; they do not block a match.</span>
+      </section>
+
+      <section class="panel filters" aria-label="Scanner filters">
+        <div class="filter-group asset-filter">
+          <label>Assets</label>
+          <div class="segmented" role="group" aria-label="Assets">
+            <button class="segment is-active" data-asset="BTC" type="button">BTC</button>
+            <button class="segment is-active" data-asset="ETH" type="button">ETH</button>
+            <button class="segment is-active" data-asset="XAUT" type="button">XAUT</button>
+          </div>
+        </div>
+        <div class="filter-group">
+          <label for="expiry">Expiry date</label>
+          <select id="expiry"><option value="">All matching dates</option></select>
+        </div>
+        <div class="filter-group">
+          <label for="optionType">Option type</label>
+          <select id="optionType">
+            <option value="all">Calls + puts</option>
+            <option value="call">Calls only</option>
+            <option value="put">Puts only</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="sort">Sort</label>
+          <select id="sort">
+            <option value="net_edge">Net edge ($)</option>
+            <option value="gross_edge">Gross edge ($)</option>
+            <option value="edge_percent">% diff</option>
+            <option value="strike">Strike</option>
+          </select>
+        </div>
+        <div class="filter-group compact">
+          <label for="minDiff">Min edge ($)</label>
+          <input id="minDiff" type="number" min="0" value="0" inputmode="decimal" />
+        </div>
+        <div class="filter-group compact">
+          <label for="minPercent">Min edge (%)</label>
+          <input id="minPercent" type="number" min="0" value="0" inputmode="decimal" />
+        </div>
+        <div class="filter-group compact">
+          <label for="minPrice">Min price ($)</label>
+          <input id="minPrice" type="number" min="0" value="0" inputmode="decimal" />
+        </div>
+      </section>
+
+      <section class="metrics" aria-label="Scanner summary">
+        <article class="metric-card">
+          <span>Matched contracts</span><strong id="matchedCount">—</strong><small>Same asset, date, strike, side</small>
+        </article>
+        <article class="metric-card">
+          <span>Executable edges</span><strong id="edgeCount">—</strong><small>Positive bid/ask spread</small>
+        </article>
+        <article class="metric-card accent-card">
+          <span>Best net edge</span><strong id="bestEdge">—</strong><small id="feeLabel">Fees loading…</small>
+        </article>
+        <article class="metric-card">
+          <span>Rows shown</span><strong id="shownCount">—</strong><small id="feedStatus">Checking feeds…</small>
+        </article>
+      </section>
+
+      <section class="panel table-panel">
+        <div class="table-heading">
+          <div>
+            <h2>Live matched options</h2>
+            <p id="tableSubhead">Searching two public option feeds…</p>
+          </div>
+          <div class="legend"><i class="legend-dot good"></i>positive executable bid/ask edge</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Asset / expiry</th>
+                <th>Strike / type</th>
+                <th>Delta bid / ask</th>
+                <th>Delta mark</th>
+                <th>Bybit bid / ask</th>
+                <th>Bybit mark</th>
+                <th>Buy → sell</th>
+                <th>Gross edge</th>
+                <th><button id="percentSort" class="column-sort" type="button" title="Sort by percentage difference">% diff <span id="percentSortIcon" aria-hidden="true">↕</span></button></th>
+                <th>Net edge</th>
+              </tr>
+            </thead>
+            <tbody id="rows">
+              <tr><td colspan="10" class="empty">Loading public-market snapshots…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="bottom-grid">
+        <article class="panel detail-panel">
+          <h2>Execution guardrails</h2>
+          <ul>
+            <li>Prices use executable best bid and best ask — not last-trade prices.</li>
+            <li>Original expiry timestamps and contract sizes are shown in every row detail.</li>
+            <li>Fees are configuration-based; set your account-tier values before relying on net edge.</li>
+          </ul>
+        </article>
+        <article class="panel feeds-panel">
+          <h2>Feed health</h2>
+          <div id="providers" class="providers"><span class="muted">Waiting for providers…</span></div>
+        </article>
+      </section>
+    </main>
+
+    <template id="rowTemplate">
+      <tr class="data-row">
+        <td class="asset-expiry"></td><td class="strike-type"></td><td class="delta-book"></td><td class="delta-mark"></td>
+        <td class="bybit-book"></td><td class="bybit-mark"></td><td class="route"></td><td class="gross"></td><td class="percent"></td><td class="net"></td>
+      </tr>
+      <tr class="detail-row"><td colspan="10"></td></tr>
+    </template>
+    <script src="/static/app.js" defer></script>
+  </body>
+</html>

@@ -1,0 +1,51 @@
+# Options Cross Scanner
+
+A read-only dashboard that scans public BTC, ETH, and XAUT option data from Delta Exchange India and Bybit. It never asks for exchange credentials and includes no trading, order, or account endpoints.
+
+## What it does
+
+- Discovers live option instruments from both exchanges.
+- Matches contracts by **underlying asset, UTC expiry date, strike, and call/put side**.
+- Compares executable prices: `sell bid − buy ask`, in both directions.
+- Calculates a configurable net edge after the two exchange fee assumptions.
+- Displays marks, the originating symbols, original expiry timestamps, and contract sizes for each result.
+- Refreshes the dashboard every 10 seconds through the backend. The backend caches an upstream snapshot for the same interval to avoid unnecessary public-API traffic.
+
+The user requested date-level expiry matching. The dashboard therefore does **not** reject an otherwise matching contract because the two venues' expiry timestamps differ; it keeps both timestamps visible in the expanded row for review.
+
+## Start locally
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --reload
+```
+
+If PowerShell blocks the activation script, skip activation and use the virtual
+environment's Python explicitly instead:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+```
+
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000).
+
+No API keys are required. Copy `.env.example` to `.env` only if you want to set your own effective account-tier taker fee assumptions, then export those variables before starting the server.
+
+## Verification
+
+```powershell
+python -m pytest
+python -m compileall app
+```
+
+## Important trading caveats
+
+The scanner is market intelligence, not an execution engine. A positive displayed edge is not guaranteed arbitrage. Before acting, check contract multiplier, quote currency, settlement specification, available size, fees, slippage, hedging costs, venue/account availability, and the visible expiry timestamps. The default fee assumptions are 0 bps because the correct fees are account-tier specific; configure them before treating the **net** edge as a decision metric.
+
+## Exchange data sources
+
+- [Delta India REST API](https://docs.delta.exchange/) — product discovery and tickers.
+- [Bybit V5 instruments](https://bybit-exchange.github.io/docs/v5/market/instrument) and [option tickers](https://bybit-exchange.github.io/docs/v5/market/tickers).
