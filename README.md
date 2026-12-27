@@ -34,6 +34,27 @@ Open [http://127.0.0.1:8000](http://127.0.0.1:8000).
 
 No API keys are required. Copy `.env.example` to `.env` only if you want to set your own effective account-tier taker fee assumptions, then export those variables before starting the server.
 
+## Run with Docker
+
+This project ships with a production-oriented `Dockerfile` and `compose.yml`.
+Install and start Docker Desktop first, then run:
+
+```powershell
+docker compose up --build
+```
+
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Docker Compose reads the optional `.env` file automatically, so you can set fee assumptions and snapshot timing there without rebuilding.
+
+For a background container:
+
+```powershell
+docker compose up --build --detach
+docker compose logs --follow
+docker compose down
+```
+
+To publish the scanner on a different host port, set `PORT` in `.env`, for example `PORT=8080`.
+
 ## Verification
 
 ```powershell

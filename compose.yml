@@ -1,0 +1,15 @@
+services:
+  options-scanner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: options-cross-scanner:local
+    container_name: options-cross-scanner
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      DELTA_TAKER_FEE_BPS: "${DELTA_TAKER_FEE_BPS:-0}"
+      BYBIT_TAKER_FEE_BPS: "${BYBIT_TAKER_FEE_BPS:-0}"
+      SNAPSHOT_TTL_SECONDS: "${SNAPSHOT_TTL_SECONDS:-10}"
+      REQUEST_TIMEOUT_SECONDS: "${REQUEST_TIMEOUT_SECONDS:-20}"
+    restart: unless-stopped
