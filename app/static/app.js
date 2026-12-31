@@ -139,3 +139,78 @@ $("#pauseButton").addEventListener("click", (event) => {
 updateSortIndicator();
 load(false);
 schedule();
+
+const CALCULATOR_KEY = "quantityCalculator";
+const calculator = {
+  venue: "coindcx",
+  quantity: "1",
+  delta: { rate: "85", lots: "1000" },
+  coindcx: { rate: "106", lots: "100" },
+  shark: { rate: "106", lots: "100" },
+  coinswitch: { rate: "106", lots: "100" },
+};
+const decimal = (value, maximumFractionDigits = 2) => value.toLocaleString(undefined, { maximumFractionDigits });
+const lotCount = (value) => `${decimal(value)} ${value === 1 ? "lot" : "lots"}`;
+
+function fillCalculator() {
+  const sell = calculator[calculator.venue];
+  $("#calcVenue").value = calculator.venue;
+  $("#calcQuantity").value = calculator.quantity;
+  $("#calcSellRate").value = sell.rate;
+  $("#calcSellLots").value = sell.lots;
+  $("#calcDeltaRate").value = calculator.delta.rate;
+  $("#calcDeltaLots").value = calculator.delta.lots;
+}
+
+function readCalculator() {
+  calculator.quantity = $("#calcQuantity").value;
+  calculator[calculator.venue] = { rate: $("#calcSellRate").value, lots: $("#calcSellLots").value };
+  calculator.delta = { rate: $("#calcDeltaRate").value, lots: $("#calcDeltaLots").value };
+}
+
+function renderCalculator() {
+  const venueName = $("#calcVenue").selectedOptions[0].text;
+  document.querySelectorAll(".calc-venue-name").forEach((element) => { element.textContent = venueName; });
+  const sell = calculator[calculator.venue];
+  const inputs = [calculator.quantity, sell.rate, sell.lots, calculator.delta.rate, calculator.delta.lots].map(Number);
+  const [quantity, sellRate, sellLotsPerBtc, deltaRate, deltaLotsPerBtc] = inputs;
+  const note = $("#calcNote");
+  if (!inputs.every((value) => value > 0)) {
+    ["#calcSellResult", "#calcBuyResult"].forEach((selector) => { $(selector).textContent = "—"; });
+    ["#calcSellBtc", "#calcBuyBtc"].forEach((selector) => { $(selector).textContent = ""; });
+    note.textContent = "Enter a value above 0 in every field.";
+    note.classList.add("is-warning");
+    return;
+  }
+
+  // A $1 move is worth quantity × ₹/$ on each side, so Delta's lower rate needs a larger quantity to match.
+  const sellLots = quantity * sellLotsPerBtc;
+  const exactBuyLots = quantity * (sellRate / deltaRate) * deltaLotsPerBtc;
+  const buyLots = Math.round(exactBuyLots);
+  const buyQuantity = buyLots / deltaLotsPerBtc;
+  $("#calcSellResult").textContent = lotCount(sellLots);
+  $("#calcSellBtc").textContent = `${decimal(quantity, 8)} BTC`;
+  $("#calcBuyResult").textContent = lotCount(buyLots);
+  $("#calcBuyBtc").textContent = `${decimal(buyQuantity, 8)} BTC`;
+
+  const isWholeLots = Math.abs(sellLots - Math.round(sellLots)) < 1e-6;
+  note.classList.toggle("is-warning", !isWholeLots);
+  note.textContent = isWholeLots
+    ? `${decimal(quantity, 8)} BTC × ${decimal(sellRate, 4)} ÷ ${decimal(deltaRate, 4)} × ${decimal(deltaLotsPerBtc)} = ${decimal(exactBuyLots)} lots, rounded to ${decimal(buyLots)}. Each $1 move in the premium is then worth ₹${money(quantity * sellRate)} on ${venueName} and ₹${money(buyQuantity * deltaRate)} on Delta.`
+    : `${decimal(quantity, 8)} BTC is not a whole number of lots on ${venueName}. Use multiples of ${decimal(1 / sellLotsPerBtc, 8)} BTC.`;
+}
+
+$("#calculator").addEventListener("input", (event) => {
+  if (event.target.id === "calcVenue") {
+    calculator.venue = event.target.value;
+    fillCalculator();
+  } else {
+    readCalculator();
+  }
+  renderCalculator();
+  try { localStorage.setItem(CALCULATOR_KEY, JSON.stringify(calculator)); } catch { /* Storage is blocked; the calculator still works. */ }
+});
+
+try { Object.assign(calculator, JSON.parse(localStorage.getItem(CALCULATOR_KEY))); } catch { /* Keep the defaults. */ }
+fillCalculator();
+renderCalculator();

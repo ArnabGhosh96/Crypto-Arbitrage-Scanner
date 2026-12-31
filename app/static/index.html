@@ -22,6 +22,52 @@
         </div>
       </header>
 
+      <section id="calculator" class="panel calculator" aria-labelledby="calcTitle">
+        <div class="calculator-heading">
+          <h2 id="calcTitle">Quantity calculator</h2>
+          <p>BTC lots to buy on Delta so the same price move is worth the same INR on both exchanges.</p>
+        </div>
+        <div class="calculator-fields">
+          <div class="filter-group">
+            <label for="calcVenue">Sell on</label>
+            <select id="calcVenue">
+              <option value="coindcx">CoinDCX</option>
+              <option value="shark">Shark Exchange</option>
+              <option value="coinswitch">CoinSwitch</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="calcQuantity">Sell quantity (BTC)</label>
+            <input id="calcQuantity" type="number" min="0" step="0.01" inputmode="decimal" />
+          </div>
+          <div class="filter-group">
+            <label for="calcSellRate"><span class="calc-venue-name">CoinDCX</span> ₹ per $</label>
+            <input id="calcSellRate" type="number" min="0" step="any" inputmode="decimal" />
+          </div>
+          <div class="filter-group">
+            <label for="calcSellLots"><span class="calc-venue-name">CoinDCX</span> lots per BTC</label>
+            <input id="calcSellLots" type="number" min="0" step="any" inputmode="decimal" />
+          </div>
+          <div class="filter-group">
+            <label for="calcDeltaRate">Delta ₹ per $</label>
+            <input id="calcDeltaRate" type="number" min="0" step="any" inputmode="decimal" />
+          </div>
+          <div class="filter-group">
+            <label for="calcDeltaLots">Delta lots per BTC</label>
+            <input id="calcDeltaLots" type="number" min="0" step="any" inputmode="decimal" />
+          </div>
+        </div>
+        <div class="calculator-result" aria-live="polite">
+          <div>
+            <span>Sell on <span class="calc-venue-name">CoinDCX</span></span><strong id="calcSellResult">—</strong><small id="calcSellBtc"></small>
+          </div>
+          <div class="calculator-buy">
+            <span>Buy on Delta</span><strong id="calcBuyResult">—</strong><small id="calcBuyBtc"></small>
+          </div>
+          <p id="calcNote"></p>
+        </div>
+      </section>
+
       <section class="notice" aria-label="Matching rules">
         <strong>Matching:</strong> asset + UTC expiry date + strike + call/put.
         <span>Exact expiry times remain visible for review; they do not block a match.</span>

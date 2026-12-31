@@ -8,6 +8,7 @@ A read-only dashboard that scans public BTC, ETH, and XAUT option data from Delt
 - Matches contracts by **underlying asset, UTC expiry date, strike, and call/put side**.
 - Shows only **buy on Delta → sell on Bybit** opportunities, using executable prices: `Bybit bid − Delta ask`. The reverse route is excluded.
 - Calculates a configurable net edge after the two exchange fee assumptions.
+- Includes a **quantity calculator** for selling BTC on CoinDCX, Shark Exchange, or CoinSwitch and buying on Delta. It adjusts for each exchange's INR-per-dollar rate: `Delta lots = BTC sold × (sell-side ₹/$ ÷ Delta ₹/$) × Delta lots per BTC`. For example, 1 BTC at ₹106 against Delta's ₹85 needs 1,247 lots. Rates and lot sizes are editable and remembered in the browser.
 - Displays marks, the originating symbols, original expiry timestamps, and contract sizes for each result.
 - Refreshes the dashboard every 10 seconds through the backend. The backend caches an upstream snapshot for the same interval to avoid unnecessary public-API traffic.
 
