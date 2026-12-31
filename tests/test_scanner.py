@@ -50,6 +50,19 @@ def test_matches_expiry_date_not_time_and_uses_executable_prices() -> None:
     assert opportunities[0].edge_percent == 93.75
 
 
+def test_excludes_buy_on_bybit_sell_on_delta() -> None:
+    delta = instrument("delta", 1)
+    bybit = instrument("bybit", 2)
+
+    opportunities, matches = build_opportunities(
+        ProviderPayload("delta", [delta], {delta.symbol: quote("delta", delta.symbol, 155, 160)}, 0),
+        ProviderPayload("bybit", [bybit], {bybit.symbol: quote("bybit", bybit.symbol, 78, 80)}, 0),
+    )
+
+    assert matches == 1
+    assert opportunities == []
+
+
 def test_filter_applies_minimums() -> None:
     filters = Filters(assets=frozenset({"BTC"}), min_diff=76)
     delta = instrument("delta", 1)

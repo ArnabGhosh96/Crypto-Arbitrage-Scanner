@@ -83,7 +83,9 @@ class ScannerService:
 
 
 def build_opportunities(delta: ProviderPayload, bybit: ProviderPayload) -> tuple[list[Opportunity], int]:
-    """Build directional, executable opportunities from matched live quotes.
+    """Build executable buy-on-Delta, sell-on-Bybit opportunities from matched live quotes.
+
+    The reverse route (buy on Bybit, sell on Delta) is intentionally excluded.
 
     A contract is matched by the user-approved date key. The individual original
     expiry timestamps stay attached to each opportunity so a trader can decide
@@ -100,7 +102,9 @@ def build_opportunities(delta: ProviderPayload, bybit: ProviderPayload) -> tuple
         bybit_quote = bybit.quotes.get(bybit_instrument.symbol)
         if not delta_quote or not bybit_quote:
             continue
-        opportunities.extend(_directional_opportunities(delta_instrument, delta_quote, bybit_instrument, bybit_quote))
+        opportunity = _buy_delta_sell_bybit(delta_instrument, delta_quote, bybit_instrument, bybit_quote)
+        if opportunity:
+            opportunities.append(opportunity)
     return opportunities, len(matched_keys)
 
 
@@ -114,54 +118,47 @@ def _index_instruments(instruments: list[Instrument]) -> dict[tuple[str, str, fl
     return indexed
 
 
-def _directional_opportunities(
+def _buy_delta_sell_bybit(
     delta_instrument: Instrument,
     delta_quote: Quote,
     bybit_instrument: Instrument,
     bybit_quote: Quote,
-) -> list[Opportunity]:
-    candidates: list[Opportunity] = []
-    scenarios = (
-        ("delta", delta_quote.ask, delta_quote.ask_size, "bybit", bybit_quote.bid, bybit_quote.bid_size),
-        ("bybit", bybit_quote.ask, bybit_quote.ask_size, "delta", delta_quote.bid, delta_quote.bid_size),
+) -> Opportunity | None:
+    buy_price = delta_quote.ask
+    sell_price = bybit_quote.bid
+    if buy_price is None or sell_price is None or buy_price <= 0 or sell_price <= 0:
+        return None
+    gross = sell_price - buy_price
+    if gross <= 0:
+        return None
+    fees = buy_price * _fee_rate("delta") + sell_price * _fee_rate("bybit")
+    return Opportunity(
+        asset=delta_instrument.asset,
+        expiry_date=delta_instrument.expiry_date,
+        strike=delta_instrument.strike,
+        side=delta_instrument.side,
+        buy_exchange="delta",
+        sell_exchange="bybit",
+        buy_price=buy_price,
+        sell_price=sell_price,
+        gross_edge=gross,
+        net_edge=gross - fees,
+        edge_percent=(gross / buy_price) * 100,
+        buy_size=delta_quote.ask_size,
+        sell_size=bybit_quote.bid_size,
+        delta_bid=delta_quote.bid,
+        delta_ask=delta_quote.ask,
+        delta_mark=delta_quote.mark,
+        bybit_bid=bybit_quote.bid,
+        bybit_ask=bybit_quote.ask,
+        bybit_mark=bybit_quote.mark,
+        delta_symbol=delta_instrument.symbol,
+        bybit_symbol=bybit_instrument.symbol,
+        delta_expiry_ms=delta_instrument.expiry_ms,
+        bybit_expiry_ms=bybit_instrument.expiry_ms,
+        delta_contract_size=delta_instrument.contract_size,
+        bybit_contract_size=bybit_instrument.contract_size,
     )
-    for buy_exchange, buy_price, buy_size, sell_exchange, sell_price, sell_size in scenarios:
-        if buy_price is None or sell_price is None or buy_price <= 0 or sell_price <= 0:
-            continue
-        gross = sell_price - buy_price
-        if gross <= 0:
-            continue
-        fees = buy_price * _fee_rate(buy_exchange) + sell_price * _fee_rate(sell_exchange)
-        candidates.append(
-            Opportunity(
-                asset=delta_instrument.asset,
-                expiry_date=delta_instrument.expiry_date,
-                strike=delta_instrument.strike,
-                side=delta_instrument.side,
-                buy_exchange=buy_exchange,  # type: ignore[arg-type]
-                sell_exchange=sell_exchange,  # type: ignore[arg-type]
-                buy_price=buy_price,
-                sell_price=sell_price,
-                gross_edge=gross,
-                net_edge=gross - fees,
-                edge_percent=(gross / buy_price) * 100,
-                buy_size=buy_size,
-                sell_size=sell_size,
-                delta_bid=delta_quote.bid,
-                delta_ask=delta_quote.ask,
-                delta_mark=delta_quote.mark,
-                bybit_bid=bybit_quote.bid,
-                bybit_ask=bybit_quote.ask,
-                bybit_mark=bybit_quote.mark,
-                delta_symbol=delta_instrument.symbol,
-                bybit_symbol=bybit_instrument.symbol,
-                delta_expiry_ms=delta_instrument.expiry_ms,
-                bybit_expiry_ms=bybit_instrument.expiry_ms,
-                delta_contract_size=delta_instrument.contract_size,
-                bybit_contract_size=bybit_instrument.contract_size,
-            )
-        )
-    return candidates
 
 
 def _fee_rate(exchange: str) -> float:

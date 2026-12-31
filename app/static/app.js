@@ -68,7 +68,7 @@ function renderProviders(providers) {
 function renderRows(rows) {
   const target = $("#rows");
   if (!rows.length) {
-    target.innerHTML = '<tr><td colspan="10" class="empty">No positive executable cross-exchange edges for the selected filters. Matching still requires an identical asset, expiry date, strike, and call/put side.</td></tr>';
+    target.innerHTML = '<tr><td colspan="10" class="empty">No positive buy-on-Delta, sell-on-Bybit edges for the selected filters. Matching still requires an identical asset, expiry date, strike, and call/put side.</td></tr>';
     return;
   }
   target.innerHTML = rows.map((row) => {

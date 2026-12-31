@@ -6,7 +6,7 @@ A read-only dashboard that scans public BTC, ETH, and XAUT option data from Delt
 
 - Discovers live option instruments from both exchanges.
 - Matches contracts by **underlying asset, UTC expiry date, strike, and call/put side**.
-- Compares executable prices: `sell bid − buy ask`, in both directions.
+- Shows only **buy on Delta → sell on Bybit** opportunities, using executable prices: `Bybit bid − Delta ask`. The reverse route is excluded.
 - Calculates a configurable net edge after the two exchange fee assumptions.
 - Displays marks, the originating symbols, original expiry timestamps, and contract sizes for each result.
 - Refreshes the dashboard every 10 seconds through the backend. The backend caches an upstream snapshot for the same interval to avoid unnecessary public-API traffic.
